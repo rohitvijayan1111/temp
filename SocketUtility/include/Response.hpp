@@ -80,7 +80,7 @@ class CDataResponse : public CResponse
 public:
     T m_data;
     
-    CDataResponse() = default
+    CDataResponse() = default;
     /**
      * @brief Constructs a data response object.
      *

@@ -1,6 +1,8 @@
 #include "ClientApp.hpp"
 #include "ConsoleIO.hpp"
 #include "AuthRequest.hpp"
+#include "MemberHandler.hpp"
+#include "RootAdminHandler.hpp"
 #include "PacketSender.hpp"
 #include "AuthResponse.hpp"
 #include "PacketType.hpp"
@@ -85,6 +87,8 @@ bool ClientApp::Authenticate()
 
 void ClientApp::HandleMemberMenu()
 {
+    MemberHandler memberHandler(m_socketFd);
+
     while(true)
     {
         int nChoice = ConsoleIO::GetMenuChoice(g_arrMemberMenuOptions);
@@ -92,16 +96,86 @@ void ClientApp::HandleMemberMenu()
         switch(option)
         {
             case MemberMenuOption::CREATE_ROOM:
-                
+                memberHandler.HandleCreateRoom();
+                break;
+
             case MemberMenuOption::JOIN_ROOM:
-            
+                memberHandler.HandleJoinRoom();
+                break;
+
             case MemberMenuOption::LIST_ONLINE_USERS:
-        
+                memberHandler.HandleListOnlineUsers();
+                break;
+
             case MemberMenuOption::REQUEST_SUBSCRIBER_ROLE:
+                memberHandler.HandleRequestSubscriberRole();
+                break;
 
             case MemberMenuOption::LOGOUT:
-                
+                memberHandler.HandleLogout();
+                return;
+
+            default:
+                ConsoleIO::PrintMessage("Option not implemented yet.", RESPONSE_STATUS::RS_INFO);
                 break;
+        }
+    }
+}
+
+void ClientApp::HandleSubscriberMenu()
+{
+    MemberHandler memberHandler(m_socketFd);
+
+    while (true)
+    {
+        int nChoice = ConsoleIO::GetMenuChoice(g_arrSubscriberMenuOptions);
+        SubscriberMenuOption option = static_cast<SubscriberMenuOption>(nChoice);
+        switch (option)
+        {
+            case SubscriberMenuOption::CREATE_ROOM:
+                memberHandler.HandleCreateRoom();
+                break;
+
+            case SubscriberMenuOption::JOIN_ROOM:
+                memberHandler.HandleJoinRoom();
+                break;
+
+            case SubscriberMenuOption::LIST_ONLINE_USERS:
+                memberHandler.HandleListOnlineUsers();
+                break;
+
+            case SubscriberMenuOption::LOGOUT:
+                memberHandler.HandleLogout();
+                return;
+
+            default:
+                ConsoleIO::PrintMessage("Option not implemented yet.", RESPONSE_STATUS::RS_INFO);
+                break;
+        }
+    }
+}
+
+void ClientApp::HandleRootAdminMenu()
+{
+    RootAdminHandler rootAdminHandler(m_socketFd);
+
+    while (true)
+    {
+        int nChoice = ConsoleIO::GetMenuChoice(g_arrRootAdminMenuOptions);
+        RootAdminOption option = static_cast<RootAdminOption>(nChoice);
+        switch (option)
+        {
+            case RootAdminOption::VIEW_SUBSCRIBER_REQUESTS:
+                rootAdminHandler.HandleViewSubscriberRequests();
+                break;
+
+            case RootAdminOption::APPROVE_SUBSCRIBER_REQUEST:
+                rootAdminHandler.HandleApproveSubscriberRequest();
+                break;
+
+            case RootAdminOption::LOGOUT:
+                PacketSender::Send(m_socketFd, PacketType::LOGOUT_REQUEST);
+                return;
 
             default:
                 ConsoleIO::PrintMessage("Option not implemented yet.", RESPONSE_STATUS::RS_INFO);

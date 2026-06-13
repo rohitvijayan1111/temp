@@ -75,6 +75,16 @@ public:
         data = T::Deserialize(*this);
     }
 
+    void Read(std::vector<std::string> &vecData)
+    {
+        uint32_t count = ReadUInt32();
+        vecData.clear();
+        for (uint32_t i = 0; i < count; i++)
+        {
+            vecData.push_back(ReadString());
+        }
+    }
+
     template <typename T>
     void Read(std::vector<T> &vecData)
     {

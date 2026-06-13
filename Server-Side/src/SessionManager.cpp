@@ -32,13 +32,14 @@ CResponse SessionManager::RemoveSessionBySocketId(int socketId)
     const std::string username = socketIt->second;
     m_usernameToSocket.erase(username);
     m_socketToUsername.erase(socketIt);
+    m_socketToActiveRoom.erase(socketId);
 
     return CResponse(RESPONSE_STATUS::RS_SUCCESS, "Session removed successfully");
 }
 
 CDataResponse<int> SessionManager::GetSocketByUsername(const std::string& username) const
 {
-    const_cast<SessionManager*>(this)->m_mutex.lock();
+    std::lock_guard<std::mutex> lock(const_cast<SessionManager*>(this)->m_mutex);
     auto it = m_usernameToSocket.find(username);
 
     if (it == m_usernameToSocket.end())
@@ -46,13 +47,12 @@ CDataResponse<int> SessionManager::GetSocketByUsername(const std::string& userna
         return CDataResponse<int>(RESPONSE_STATUS::RS_FAILURE, "User is not online", -1);
     }
 
-    const_cast<SessionManager*>(this)->m_mutex.unlock();
     return CDataResponse<int>(RESPONSE_STATUS::RS_SUCCESS, "Session fetched successfully", it->second);
 }
 
 CDataResponse<std::string> SessionManager::GetUsernameBySocketId(int socketId) const
 {
-    const_cast<SessionManager*>(this)->m_mutex.lock();
+    std::lock_guard<std::mutex> lock(const_cast<SessionManager*>(this)->m_mutex);
     auto it = m_socketToUsername.find(socketId);
 
     if (it == m_socketToUsername.end())
@@ -60,13 +60,12 @@ CDataResponse<std::string> SessionManager::GetUsernameBySocketId(int socketId) c
         return CDataResponse<std::string>(RESPONSE_STATUS::RS_FAILURE, "Socket session not found", "");
     }
 
-    const_cast<SessionManager*>(this)->m_mutex.unlock();
     return CDataResponse<std::string>(RESPONSE_STATUS::RS_SUCCESS, "Session fetched successfully", it->second);
 }
 
 CDataResponse<std::vector<std::string>> SessionManager::GetOnlineUsers() const
 {
-    const_cast<SessionManager*>(this)->m_mutex.lock();
+    std::lock_guard<std::mutex> lock(const_cast<SessionManager*>(this)->m_mutex);
     std::vector<std::string> onlineUsers;
 
     for (const auto& pair : m_usernameToSocket)
@@ -77,6 +76,25 @@ CDataResponse<std::vector<std::string>> SessionManager::GetOnlineUsers() const
         }
     }
 
-    const_cast<SessionManager*>(this)->m_mutex.unlock();
     return CDataResponse<std::vector<std::string>>(RESPONSE_STATUS::RS_SUCCESS, "Online users fetched successfully", onlineUsers);
+}
+
+CResponse SessionManager::SetActiveRoom(int socketId, uint16_t nRoomId)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_socketToActiveRoom[socketId] = nRoomId;
+    return CResponse(RESPONSE_STATUS::RS_SUCCESS, "Active room set successfully");
+}
+
+CDataResponse<uint16_t> SessionManager::GetActiveRoomBySocketId(int socketId) const
+{
+    std::lock_guard<std::mutex> lock(const_cast<SessionManager*>(this)->m_mutex);
+    auto it = m_socketToActiveRoom.find(socketId);
+
+    if (it == m_socketToActiveRoom.end())
+    {
+        return CDataResponse<uint16_t>(RESPONSE_STATUS::RS_FAILURE, "No active room for session", 0);
+    }
+
+    return CDataResponse<uint16_t>(RESPONSE_STATUS::RS_SUCCESS, "Active room fetched successfully", it->second);
 }

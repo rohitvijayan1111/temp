@@ -1,8 +1,12 @@
 #include "RequestDispatcher.hpp"
+#include "ApproveSubscriberRequest.hpp"
 #include "AuthResponse.hpp"
 #include "PacketSender.hpp"
 #include "CreateRoomRequest.hpp"
+#include "GetMessageHistoryRequest.hpp"
+#include "JoinRoomRequest.hpp"
 #include "Response.hpp"
+#include "SendMessageRequest.hpp"
 #include "UserRole.hpp"
 
 RequestDispatcher::RequestDispatcher(MessageService &messageService, AuthService &authService, SessionManager &sessionManager, RoomService &roomService)
@@ -65,9 +69,88 @@ void RequestDispatcher::RouteRequest(PacketType packetType, int socketId, const 
         break;
     }
 
+    case PacketType::JOIN_ROOM_REQUEST:
+    {
+        BinaryReader reader(payload);
+        JoinRoomRequest request = JoinRoomRequest::Deserialize(reader);
+
+        CDataResponse<Room> roomResponse = m_roomService.GetRoom(request.nRoomId);
+        if (roomResponse.m_eResponseType != RESPONSE_STATUS::RS_SUCCESS)
+        {
+            PacketSender::Send(socketId, PacketType::RESPONSE, CResponse(RESPONSE_STATUS::RS_FAILURE, "Room not found"));
+            break;
+        }
+
+        CDataResponse<std::string> usernameResponse = m_sessionManager.GetUsernameBySocketId(socketId);
+        if (usernameResponse.m_eResponseType != RESPONSE_STATUS::RS_SUCCESS)
+        {
+            PacketSender::Send(socketId, PacketType::RESPONSE, CResponse(RESPONSE_STATUS::RS_FAILURE, "Session not found"));
+            break;
+        }
+
+        m_authService.JoinRoom(usernameResponse.m_data, request.nRoomId);
+        m_sessionManager.SetActiveRoom(socketId, request.nRoomId);
+
+        PacketSender::Send(socketId, PacketType::RESPONSE, CResponse(RESPONSE_STATUS::RS_SUCCESS, "Joined room successfully"));
+        break;
+    }
+
+    case PacketType::REQUEST_MESSAGE_HISTORY:
+    {
+        BinaryReader reader(payload);
+        GetMessageHistoryRequest request = GetMessageHistoryRequest::Deserialize(reader);
+        m_messageService.GetMessageHistory(socketId, request.roomId, request.startSequence, request.pageSize, request.eDirection);
+        break;
+    }
+
     case PacketType::SEND_MESSAGE_REQUEST:
+    {
+        BinaryReader reader(payload);
+        SendMessageRequest request = SendMessageRequest::Deserialize(reader);
+
+        CDataResponse<std::string> usernameResponse = m_sessionManager.GetUsernameBySocketId(socketId);
+        CDataResponse<uint16_t> roomResponse = m_sessionManager.GetActiveRoomBySocketId(socketId);
+
+        if (usernameResponse.m_eResponseType == RESPONSE_STATUS::RS_SUCCESS && roomResponse.m_eResponseType == RESPONSE_STATUS::RS_SUCCESS)
+        {
+            m_messageService.SaveAndBroadcastMessageForOnlineUsers(roomResponse.m_data, usernameResponse.m_data, request.message);
+        }
 
         break;
+    }
+
+    case PacketType::GET_ONLINE_USERS:
+    {
+        CDataResponse<std::vector<std::string>> response = m_sessionManager.GetOnlineUsers();
+        PacketSender::Send(socketId, PacketType::RESPONSE, response);
+        break;
+    }
+
+    case PacketType::REQUEST_SUBSCRIBER_ROLE:
+    {
+        CDataResponse<std::string> usernameResponse = m_sessionManager.GetUsernameBySocketId(socketId);
+        CResponse response = (usernameResponse.m_eResponseType == RESPONSE_STATUS::RS_SUCCESS)
+                                  ? m_authService.RequestSubscriberRole(usernameResponse.m_data)
+                                  : CResponse(RESPONSE_STATUS::RS_FAILURE, "Session not found");
+        PacketSender::Send(socketId, PacketType::RESPONSE, response);
+        break;
+    }
+
+    case PacketType::GET_SUBSCRIBER_REQUESTS:
+    {
+        CDataResponse<std::vector<std::string>> response = m_authService.GetSubscriberRequests();
+        PacketSender::Send(socketId, PacketType::RESPONSE, response);
+        break;
+    }
+
+    case PacketType::APPROVE_SUBSCRIBER_REQUEST:
+    {
+        BinaryReader reader(payload);
+        ApproveSubscriberRequest request = ApproveSubscriberRequest::Deserialize(reader);
+        CResponse response = m_authService.UpgradeUserToSubscriber(request.strUserName);
+        PacketSender::Send(socketId, PacketType::RESPONSE, response);
+        break;
+    }
 
     default:
         // Handle unknown packet type

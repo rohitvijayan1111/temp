@@ -19,7 +19,10 @@ public:
     AuthService();
     CResponse Signup(const std::string &username, const std::string &password);
     CDataResponse<UserInfo> Signin(const std::string &username, const std::string &password);
-    CDataResponse<std::unordered_set<uint16_t>> AuthService::GetRoomMemberships(uint16_t userId);
-    CDataResponse<std::vector<UserInfo>> GetSubscriberRequests();
+    CDataResponse<std::unordered_set<uint16_t>> GetRoomMemberships(uint16_t userId);
+    CDataResponse<std::vector<std::string>> GetSubscriberRequests();
+    CResponse RequestSubscriberRole(const std::string &strUserName);
     CResponse UpgradeUserToSubscriber(std::string userName);
+    CResponse JoinRoom(const std::string &strUserName, uint16_t nRoomId);
+    CDataResponse<std::vector<std::string>> GetRoomMembers(uint16_t nRoomId);
 };

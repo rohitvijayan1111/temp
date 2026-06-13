@@ -1,4 +1,6 @@
 #pragma once
+#include "BinaryReader.hpp"
+#include "BinaryWriter.hpp"
 #include <cstdint>
 #include <string>
 

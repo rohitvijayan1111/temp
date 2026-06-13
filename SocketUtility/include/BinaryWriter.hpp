@@ -43,6 +43,15 @@ public:
         m_buffer.insert(m_buffer.end(), ptr, ptr + value.size());
     }
 
+    void Write(const std::vector<std::string> &vecData)
+    {
+        WriteUInt32(static_cast<uint32_t>(vecData.size()));
+        for (const std::string &item : vecData)
+        {
+            WriteString(item);
+        }
+    }
+
     template <typename T>
     void Write(const std::vector<T> &vecData)
     {
