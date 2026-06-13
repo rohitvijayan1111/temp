@@ -8,6 +8,7 @@
 
 class CThreadPool
 {
+private:
     int m_noOfThreads;
     bool m_running;
     std::vector<std::thread> m_workers;
@@ -15,6 +16,7 @@ class CThreadPool
     std::mutex m_mutex;
     std::condition_variable m_cv;
 
+public:
     CThreadPool(int noOfThreads);
     void Start();
     void Stop();

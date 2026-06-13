@@ -1,4 +1,6 @@
 #pragma once
+#include <cstdint>
+#include <vector>
 
 struct SocketEvent
 {
@@ -9,18 +11,14 @@ struct SocketEvent
 class CEpollManager
 {
 private:
-
     int m_epollFd;
 
 public:
+    CEpollManager() : m_epollFd(-1) {}
 
     bool Initialize();
-
     bool AddSocket(int socketFd);
-
     bool RemoveSocket(int socketFd);
-
     std::vector<SocketEvent> Wait();
-
     void Shutdown();
 };

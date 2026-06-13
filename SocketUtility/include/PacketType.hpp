@@ -1,0 +1,18 @@
+#pragma once
+#include <cstdint>
+
+enum PacketType : uint16_t
+{
+    AUTH_REQUEST = 1,
+    AUTH_RESPONSE = 2,
+    SEND_MESSAGE_REQUEST = 3,
+    SEND_MESSAGE_RESPONSE = 4,
+    REQUEST_MESSAGE_HISTORY = 5,
+    SEND_MESSAGE_HISTORY_RESPONSE = 6,
+    CREATE_ROOM_REQUEST = 7,
+    RESPONSE = 8,
+    LIST_ROOMS_REQUEST = 9,
+    JOIN_ROOM_REQUEST = 10,
+    GET_ONLINE_USERS = 11,
+    LOGOUT_REQUEST = 12,
+};

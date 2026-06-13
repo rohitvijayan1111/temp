@@ -1,4 +1,4 @@
-#include "EpollManager.hpp"
+#include "EPollManager.hpp"
 #include <sys/epoll.h>
 #include <unistd.h>
 #include <iostream>
@@ -37,7 +37,6 @@ bool CEpollManager::AddSocket(int socketFd)
 bool CEpollManager::RemoveSocket(int socketFd)
 {
     int result = epoll_ctl(m_epollFd,EPOLL_CTL_DEL,socketFd,nullptr);
-
     if(result < 0)
     {
         perror("epoll_ctl DEL");

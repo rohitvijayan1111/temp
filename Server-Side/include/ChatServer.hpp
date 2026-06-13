@@ -1,22 +1,35 @@
 #pragma once
+#include "AuthService.hpp"
 #include "EPollManager.hpp"
+#include "MessageService.hpp"
+#include "RequestDispatcher.hpp"
+#include "SessionManager.hpp"
+#include "ThreadPool.hpp"
+#include <cstdint>
 
 class CChatServer
 {
-    private:
+private:
     int m_listenSocket;
     uint16_t m_port;
     bool m_IsRunning;
-    EpollManager m_epollManager;
-    ThreadPool m_threadPool;
+    CEpollManager m_epollManager;
+    CThreadPool m_threadPool;
     SessionManager m_sessionManager;
-    RequestDispatcher m_dispatcher;
+    MessageService m_messageService;
+    AuthService m_authService;
+    RequestDispatcher m_requestDispatcher;
 
     void AcceptConnection();
-    void HandleIncomingPacket();
-    void HandleDisconnect();
+    void HandleIncomingPacket(int socketFd);
+    void HandleDisconnect(int socketFd);
 
-    public:
+public:
+    explicit CChatServer(uint16_t port = 5000)
+        : m_listenSocket(-1), m_port(port), m_IsRunning(false), m_threadPool(4), m_sessionManager(), m_messageService(m_sessionManager), m_authService(), m_requestDispatcher(m_messageService, m_authService, m_sessionManager)
+    {
+    }
+
     void Start();
     void Run();
     void Shutdown();

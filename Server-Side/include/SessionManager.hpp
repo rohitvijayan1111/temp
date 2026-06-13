@@ -1,18 +1,20 @@
 #pragma once
+#include "Response.hpp"
+#include <mutex>
+#include <string>
 #include <unordered_map>
 #include <vector>
-#include <mutex>
 
 class SessionManager
 {
-    std::unordered_map<int, int> m_userToSocket;
-    std::unordered_map<int, int> m_socketToUser;
+    std::unordered_map<std::string, int> m_usernameToSocket;
+    std::unordered_map<int, std::string> m_socketToUsername;
     std::mutex m_mutex;
 
-    public:
-    CResponse AddSession(int userId, int socketId);
+public:
+    CResponse AddSession(const std::string& username, int socketId);
     CResponse RemoveSessionBySocketId(int socketId);
-    CDataResponse<int> GetSocketByUserId(int userId) const;
-    CDataResponse<int> GetUserIdBySocketId(int socketId) const;
-    CDataResponse<std::vector<int>> GetOnlineUsers() const;
+    CDataResponse<int> GetSocketByUsername(const std::string& username) const;
+    CDataResponse<std::string> GetUsernameBySocketId(int socketId) const;
+    CDataResponse<std::vector<std::string>> GetOnlineUsers() const;
 };

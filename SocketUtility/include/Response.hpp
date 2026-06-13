@@ -1,5 +1,7 @@
 #pragma once
 #include "ErrorCode.hpp"
+#include "BinaryReader.hpp"
+#include "BinaryWriter.hpp"
 #include <string>
 /**
  * @brief Represents the status of an operation or response.
@@ -28,6 +30,7 @@ public:
     std::string m_strMessage;
     ERROR_CODE m_eErrorCode;
 
+    CResponse() = default;
     /**
      * @brief Constructs a response object.
      *
@@ -48,6 +51,20 @@ public:
 
         return m_strMessage + " (Error Code: " + std::to_string(static_cast<int>(m_eErrorCode)) + ")";
     }
+
+    void Serialize(BinaryWriter &writer) const
+    {
+        writer.WriteUInt8(static_cast<uint8_t>(m_eResponseType));
+        writer.WriteString(m_strMessage);
+    }
+
+    static CResponse Deserialize(BinaryReader &reader)
+    {
+        CResponse response;
+        response.m_eResponseType = static_cast<RESPONSE_STATUS>(reader.ReadUInt8());
+        response.m_strMessage = reader.ReadString();
+        return response;
+    }
 };
 
 /**
@@ -61,8 +78,9 @@ template <typename T>
 class CDataResponse : public CResponse
 {
 public:
-    const T m_data;
-
+    T m_data;
+    
+    CDataResponse() = default
     /**
      * @brief Constructs a data response object.
      *
@@ -86,5 +104,20 @@ public:
         }
 
         return m_strMessage + " (Error Code: " + std::to_string(static_cast<int>(m_eErrorCode)) + ")";
+    }
+
+    void Serialize(BinaryWriter &writer) const
+    {
+        CResponse::Serialize(writer);
+        writer.Write(m_data);
+    }
+
+    static CDataResponse Deserialize(BinaryReader &reader)
+    {
+        CDataResponse<T> response;
+        response.m_eResponseType = static_cast<RESPONSE_STATUS>(reader.ReadUInt8());
+        response.m_strMessage = reader.ReadString();
+        reader.Read(response.m_data);
+        return response;
     }
 };

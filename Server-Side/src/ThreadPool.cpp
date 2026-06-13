@@ -1,6 +1,4 @@
-#pragma once
 #include "ThreadPool.hpp"
-#include ""
 
 CThreadPool::CThreadPool(int noOfThreads) : m_noOfThreads(noOfThreads), m_running(false)
 {
@@ -9,7 +7,7 @@ CThreadPool::CThreadPool(int noOfThreads) : m_noOfThreads(noOfThreads), m_runnin
 void CThreadPool::Start()
 {
     m_running = true;
-    for(int i = 0; i < m_noOfThreads; ++i)
+    for (int i = 0; i < m_noOfThreads; ++i)
     {
         m_workers.emplace_back(&CThreadPool::WorkerLoop, this);
     }
@@ -17,25 +15,27 @@ void CThreadPool::Start()
 
 void CThreadPool::WorkerLoop()
 {
-    while(true)
+    while (true)
     {
         Job job;
         {
             std::unique_lock<std::mutex> lock(m_mutex);
-            m_cv.wait(lock, [this]
-            {
-                return !m_workers.empty() || !m_running;
+            m_cv.wait(lock, [this] {
+                return !m_running || !m_jobs.empty();
             });
 
-            if(!m_running && m_jobs.empty())
+            if (!m_running && m_jobs.empty())
             {
                 return;
             }
 
+            if (m_jobs.empty())
+            {
+                continue;
+            }
+
             job = m_jobs.front();
             m_jobs.pop();
-            // call dispathcer;
-
         }
     }
 }
@@ -49,9 +49,9 @@ void CThreadPool::Stop()
 
     m_cv.notify_all();
 
-    for(std::vector<std::thread>&worker : m_workers)
+    for (std::thread& worker : m_workers)
     {
-        if(worker.joinable())
+        if (worker.joinable())
         {
             worker.join();
         }
@@ -63,7 +63,7 @@ void CThreadPool::Stop()
 void CThreadPool::Submit(Job job)
 {
     {
-        std::lock_guard<mutex> lock(m_mutex);
+        std::lock_guard<std::mutex> lock(m_mutex);
         m_jobs.push(job);
     }
 
