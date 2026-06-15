@@ -1,25 +1,37 @@
 #pragma once
+#include "ChatMessage.hpp"
 #include "ConsoleIO.hpp"
 #include "CreateRoomRequest.hpp"
+#include "GetMessageHistoryRequest.hpp"
 #include "PacketSender.hpp"
 #include "PacketReceiver.hpp"
 #include "PacketType.hpp"
 #include "Room.hpp"
 #include "Response.hpp"
+#include <array>
 #include <string>
+#include <vector>
 
-enum class MemberMenuOption
+enum class RoomMenuOption
 {
-    CREATE_ROOM = 1,
-    JOIN_ROOM = 2,
-    LIST_ONLINE_USERS = 3,
-    REQUEST_SUBSCRIBER_ROLE = 4,
-    LOGOUT = 5,
+    VIEW_PREVIOUS_MESSAGES = 1,
+    VIEW_NEXT_MESSAGES = 2,
+    SEND_MESSAGE = 3,
+    LEAVE_ROOM = 4,
 };
+
+const std::array<std::string, 4> g_arrRoomMenuOptions = {
+    "View Previous 5 Messages",
+    "View Next 5 Messages",
+    "Send Message",
+    "Leave Room"};
 
 class MemberHandler
 {
     int m_socketFd;
+    void PrintMessages(const std::vector<ChatMessage> &vecMessages);
+    void RequestMessageHistory(uint16_t nRoomId, uint16_t nStartSequence, MESSAGE_HISTORY_DIRECTION eDirection, uint16_t &nMinSequence, uint16_t &nMaxSequence);
+    void HandleRoomSession(uint16_t nRoomId);
 
 public:
     MemberHandler(int socketFd) : m_socketFd(socketFd)
@@ -34,13 +46,7 @@ public:
         bool bIsSent = PacketSender::Send(m_socketFd, PacketType::CREATE_ROOM_REQUEST, request);
     }
 
-    void HandleListRoom()
-    {
-        bool bIsSent = PacketSender::Send(m_socketFd, PacketType::LIST_ROOMS_REQUEST);
-        CDataResponse<std::vector<Room>> response;
-        bool bReceived = PacketReceiver::Receive<CDataResponse<std::vector<Room>>>(m_socketFd, PacketType::RESPONSE, response);
-    }
-
+    std::vector<Room> HandleListRoom();
     void HandleJoinRoom();
     void HandleListOnlineUsers();
     void HandleRequestSubscriberRole();

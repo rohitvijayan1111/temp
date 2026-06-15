@@ -16,10 +16,9 @@ enum class MemberMenuOption
     LOGOUT = 5,
 };
 
-const std::array<std::string, 6> g_arrMemberMenuOptions = {
+const std::array<std::string, 5> g_arrMemberMenuOptions = {
     "Create Room",
     "Join Room",
-    "List My Rooms",
     "List Online Users",
     "Request Subscriber Role",
     "Logout"};

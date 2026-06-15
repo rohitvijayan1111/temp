@@ -5,6 +5,7 @@
 #include "RequestDispatcher.hpp"
 #include "SessionManager.hpp"
 #include "ThreadPool.hpp"
+#include "RoomService.hpp"
 #include <cstdint>
 
 class CChatServer
@@ -18,6 +19,7 @@ private:
     SessionManager m_sessionManager;
     MessageService m_messageService;
     AuthService m_authService;
+    RoomService m_roomService;
     RequestDispatcher m_requestDispatcher;
 
     void AcceptConnection();
@@ -25,8 +27,8 @@ private:
     void HandleDisconnect(int socketFd);
 
 public:
-    explicit CChatServer(uint16_t port = 5000)
-        : m_listenSocket(-1), m_port(port), m_IsRunning(false), m_threadPool(4), m_sessionManager(), m_messageService(m_sessionManager), m_authService(), m_requestDispatcher(m_messageService, m_authService, m_sessionManager)
+    CChatServer(uint16_t port = 5000)
+        : m_listenSocket(-1), m_port(port), m_IsRunning(false), m_threadPool(4), m_sessionManager(),  m_authService(), m_roomService(), m_messageService(m_sessionManager, m_authService), m_requestDispatcher(m_messageService, m_authService, m_sessionManager, m_roomService)
     {
     }
 

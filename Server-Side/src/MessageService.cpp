@@ -3,6 +3,7 @@
 #include "PacketType.hpp"
 #include "PacketSender.hpp"
 #include "SendMessageResponse.hpp"
+#include <algorithm>
 
 void MessageService::SaveMessage(uint16_t roomId, const std::string &username, const std::string &message)
 {
@@ -27,16 +28,16 @@ void MessageService::SendMessage(int socketId, uint16_t roomId, const std::strin
 void MessageService::SaveAndBroadcastMessageForOnlineUsers(uint16_t roomId, const std::string &username, const std::string &message)
 {
     SaveMessage(roomId, username, message);
-    auto onlineUsers = m_sessionManager.GetOnlineUsers();
+    auto roomMembers = m_authService.GetRoomMembers(roomId);
 
-    if (onlineUsers.m_eResponseType != RESPONSE_STATUS::RS_SUCCESS)
+    if (roomMembers.m_eResponseType != RESPONSE_STATUS::RS_SUCCESS)
     {
         return;
     }
 
-    for (const std::string &onlineUsername : onlineUsers.m_data)
+    for (const std::string &strMember : roomMembers.m_data)
     {
-        auto socketResponse = m_sessionManager.GetSocketByUsername(onlineUsername);
+        auto socketResponse = m_sessionManager.GetSocketByUsername(strMember);
         if (socketResponse.m_eResponseType == RESPONSE_STATUS::RS_SUCCESS)
         {
             SendMessage(socketResponse.m_data, roomId, username, message);
@@ -44,21 +45,42 @@ void MessageService::SaveAndBroadcastMessageForOnlineUsers(uint16_t roomId, cons
     }
 }
 
-void MessageService::GetMessageHistory(int socketId, uint16_t roomId, uint16_t startSequence, uint8_t pageSize)
+void MessageService::GetMessageHistory(int socketId, uint16_t roomId, uint16_t startSequence, uint8_t pageSize, MESSAGE_HISTORY_DIRECTION eDirection)
 {
     MessageHistoryResponse response;
     auto it = m_roomMessages.find(roomId);
 
-    if (it == m_roomMessages.end())
+    if (it != m_roomMessages.end())
     {
-        return;
-    }
+        const std::vector<ChatMessage> &messages = it->second;
+        const size_t nTotal = messages.size();
+        const size_t nPageSize = (pageSize == 0) ? nTotal : static_cast<size_t>(pageSize);
 
-    for (const auto &msg : it->second)
-    {
-        if (msg.sequenceNumber >= startSequence && (pageSize == 0 || response.messages.size() < pageSize))
+        size_t nStartIdx = 0;
+        size_t nEndIdx = 0;
+
+        switch (eDirection)
         {
-            response.messages.push_back(msg);
+        case MESSAGE_HISTORY_DIRECTION::NEXT:
+            nStartIdx = std::min<size_t>(startSequence, nTotal);
+            nEndIdx = std::min(nStartIdx + nPageSize, nTotal);
+            break;
+
+        case MESSAGE_HISTORY_DIRECTION::PREVIOUS:
+            nEndIdx = (startSequence > 0) ? static_cast<size_t>(startSequence - 1) : 0;
+            nStartIdx = (nEndIdx > nPageSize) ? (nEndIdx - nPageSize) : 0;
+            break;
+
+        case MESSAGE_HISTORY_DIRECTION::RECENT:
+        default:
+            nEndIdx = nTotal;
+            nStartIdx = (nTotal > nPageSize) ? (nTotal - nPageSize) : 0;
+            break;
+        }
+
+        for (size_t i = nStartIdx; i < nEndIdx; ++i)
+        {
+            response.messages.push_back(messages[i]);
         }
     }
 

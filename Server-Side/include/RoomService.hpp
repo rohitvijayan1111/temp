@@ -8,7 +8,7 @@
 class RoomService
 {
 private:
-    std::unordered_map<uint16_t, Room> m_rooms;
+    std::unordered_map<uint16_t, Room> m_rooms{{static_cast<uint16_t>(1), Room(1, "Lobby", "admin")}};
     std::mutex m_mutex;
     uint16_t m_nextRoomId = 1;
 
