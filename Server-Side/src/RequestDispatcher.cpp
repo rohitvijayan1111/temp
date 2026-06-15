@@ -100,6 +100,12 @@ void RequestDispatcher::RouteRequest(PacketType packetType, int socketId, const 
         break;
     }
 
+    case PacketType::LEAVE_ROOM_REQUEST:
+    {
+        m_sessionManager.SetActiveRoom(socketId, 0);
+        break;
+    }
+
     case PacketType::REQUEST_MESSAGE_HISTORY:
     {
         BinaryReader reader(payload);

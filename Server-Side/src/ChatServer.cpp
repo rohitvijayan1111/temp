@@ -6,7 +6,6 @@
 #include "ConsoleIO.hpp"
 #include "SendMessageRequest.hpp"
 #include <arpa/inet.h>
-#include <fcntl.h>
 #include <iostream>
 #include <netinet/in.h>
 #include <sys/epoll.h>
@@ -89,8 +88,6 @@ void CChatServer::AcceptConnection()
         return;
     }
 
-    int flags = fcntl(clientSocket, F_GETFL, 0);
-    fcntl(clientSocket, F_SETFL, flags | O_NONBLOCK);
     m_epollManager.AddSocket(clientSocket);
 
     std::cout << "Client connected" << std::endl;

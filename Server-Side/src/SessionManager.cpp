@@ -97,3 +97,19 @@ CResponse SessionManager::SetActiveRoom(int socketId, uint16_t nRoomId)
     m_socketToActiveRoom[socketId] = nRoomId;
     return CResponse(RESPONSE_STATUS::RS_SUCCESS, "Active room set successfully");
 }
+
+CDataResponse<std::vector<int>> SessionManager::GetSocketsByActiveRoom(uint16_t nRoomId)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    std::vector<int> vecSockets;
+
+    for (const auto &pair : m_socketToActiveRoom)
+    {
+        if (pair.second == nRoomId)
+        {
+            vecSockets.push_back(pair.first);
+        }
+    }
+
+    return CDataResponse<std::vector<int>>(RESPONSE_STATUS::RS_SUCCESS, "Sockets fetched successfully", vecSockets);
+}

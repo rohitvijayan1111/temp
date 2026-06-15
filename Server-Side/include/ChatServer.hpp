@@ -21,8 +21,6 @@ private:
     AuthService m_authService;
     RoomService m_roomService;
     MessageService m_messageService;
-    AuthService m_authService;
-    RoomService m_roomService;
     RequestDispatcher m_requestDispatcher;
 
     void AcceptConnection();

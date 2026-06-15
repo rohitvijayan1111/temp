@@ -1,10 +1,14 @@
 #include "MemberHandler.hpp"
 #include "JoinRoomRequest.hpp"
 #include "MessageHistoryResponse.hpp"
+#include "PacketSerializer.hpp"
 #include "SendMessageRequest.hpp"
 #include "SendMessageResponse.hpp"
 #include "ValidationFunctions.hpp"
+#include <atomic>
+#include <poll.h>
 #include <string>
+#include <thread>
 
 std::vector<Room> MemberHandler::HandleListRoom()
 {
@@ -55,7 +59,7 @@ void MemberHandler::PrintMessages(const std::vector<ChatMessage> &vecMessages)
         });
 }
 
-void MemberHandler::RequestMessageHistory(uint16_t nRoomId, uint16_t nStartSequence, MESSAGE_HISTORY_DIRECTION eDirection, uint16_t &nMinSequence, uint16_t &nMaxSequence)
+void MemberHandler::RequestMessageHistory(uint16_t nRoomId, uint16_t nStartSequence, MESSAGE_HISTORY_DIRECTION eDirection, uint16_t &nMinSequence, uint16_t &nMaxSequence, RoomPacketQueue &queue)
 {
     GetMessageHistoryRequest request;
     request.roomId = nRoomId;
@@ -70,7 +74,7 @@ void MemberHandler::RequestMessageHistory(uint16_t nRoomId, uint16_t nStartSeque
     }
 
     MessageHistoryResponse response;
-    if (!PacketReceiver::Receive<MessageHistoryResponse>(m_socketFd, PacketType::SEND_MESSAGE_HISTORY_RESPONSE, response))
+    if (!queue.Receive<MessageHistoryResponse>(PacketType::SEND_MESSAGE_HISTORY_RESPONSE, response))
     {
         ConsoleIO::PrintMessage("Failed to receive message history.", RESPONSE_STATUS::RS_FAILURE);
         return;
@@ -93,7 +97,53 @@ void MemberHandler::HandleRoomSession(uint16_t nRoomId)
     uint16_t nMinSequence = 0;
     uint16_t nMaxSequence = 0;
 
-    RequestMessageHistory(nRoomId, 0, MESSAGE_HISTORY_DIRECTION::RECENT, nMinSequence, nMaxSequence);
+    RoomPacketQueue queue;
+    std::atomic<bool> running{true};
+    std::mutex printMutex;
+
+    std::thread listener([this, &queue, &running, &printMutex]()
+    {
+        while (running.load())
+        {
+            pollfd pfd{m_socketFd, POLLIN, 0};
+            int nPollResult = poll(&pfd, 1, 200);
+
+            if (nPollResult < 0)
+            {
+                running = false;
+                queue.Close();
+                break;
+            }
+
+            if (nPollResult == 0 || !(pfd.revents & POLLIN))
+            {
+                continue;
+            }
+
+            Packet packet;
+            if (!PacketSerializer::ReceivePacket(m_socketFd, packet))
+            {
+                running = false;
+                queue.Close();
+                break;
+            }
+
+            if (packet.header.payloadType == PacketType::BROADCAST_MESSAGE)
+            {
+                BinaryReader reader(packet.payload);
+                SendMessageResponse broadcast = SendMessageResponse::Deserialize(reader);
+
+                std::lock_guard<std::mutex> lock(printMutex);
+                ConsoleIO::PrintMessage(broadcast.username + ": " + broadcast.message, RESPONSE_STATUS::RS_INFO);
+            }
+            else
+            {
+                queue.Push(std::move(packet));
+            }
+        }
+    });
+
+    RequestMessageHistory(nRoomId, 0, MESSAGE_HISTORY_DIRECTION::RECENT, nMinSequence, nMaxSequence, queue);
 
     while (true)
     {
@@ -109,11 +159,11 @@ void MemberHandler::HandleRoomSession(uint16_t nRoomId)
                 break;
             }
 
-            RequestMessageHistory(nRoomId, nMinSequence, MESSAGE_HISTORY_DIRECTION::PREVIOUS, nMinSequence, nMaxSequence);
+            RequestMessageHistory(nRoomId, nMinSequence, MESSAGE_HISTORY_DIRECTION::PREVIOUS, nMinSequence, nMaxSequence, queue);
             break;
 
         case RoomMenuOption::VIEW_NEXT_MESSAGES:
-            RequestMessageHistory(nRoomId, nMaxSequence, MESSAGE_HISTORY_DIRECTION::NEXT, nMinSequence, nMaxSequence);
+            RequestMessageHistory(nRoomId, nMaxSequence, MESSAGE_HISTORY_DIRECTION::NEXT, nMinSequence, nMaxSequence, queue);
             break;
 
         case RoomMenuOption::SEND_MESSAGE:
@@ -122,19 +172,19 @@ void MemberHandler::HandleRoomSession(uint16_t nRoomId)
 
             SendMessageRequest request;
             request.message = strMessage;
-            if (PacketSender::Send(m_socketFd, PacketType::SEND_MESSAGE_REQUEST, request))
+            if (!PacketSender::Send(m_socketFd, PacketType::SEND_MESSAGE_REQUEST, request))
             {
-                SendMessageResponse response;
-                if (PacketReceiver::Receive<SendMessageResponse>(m_socketFd, PacketType::SEND_MESSAGE_RESPONSE, response))
-                {
-                    ConsoleIO::PrintMessage(response.username + ": " + response.message, RESPONSE_STATUS::RS_INFO);
-                }
+                ConsoleIO::PrintMessage("Failed to send message.", RESPONSE_STATUS::RS_FAILURE);
             }
 
             break;
         }
 
         case RoomMenuOption::LEAVE_ROOM:
+            running = false;
+            queue.Close();
+            listener.join();
+            PacketSender::Send(m_socketFd, PacketType::LEAVE_ROOM_REQUEST);
             return;
         }
     }

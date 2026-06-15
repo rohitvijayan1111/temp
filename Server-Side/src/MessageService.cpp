@@ -22,26 +22,22 @@ void MessageService::SendMessage(int socketId, uint16_t roomId, const std::strin
     response.roomId = roomId;
     response.username = username;
     response.message = message;
-    PacketSender::Send(socketId, SEND_MESSAGE_RESPONSE, response);
+    PacketSender::Send(socketId, BROADCAST_MESSAGE, response);
 }
 
 void MessageService::SaveAndBroadcastMessageForOnlineUsers(uint16_t roomId, const std::string &username, const std::string &message)
 {
     SaveMessage(roomId, username, message);
-    auto roomMembers = m_authService.GetRoomMembers(roomId);
+    auto socketsResponse = m_sessionManager.GetSocketsByActiveRoom(roomId);
 
-    if (roomMembers.m_eResponseType != RESPONSE_STATUS::RS_SUCCESS)
+    if (socketsResponse.m_eResponseType != RESPONSE_STATUS::RS_SUCCESS)
     {
         return;
     }
 
-    for (const std::string &strMember : roomMembers.m_data)
+    for (int socketId : socketsResponse.m_data)
     {
-        auto socketResponse = m_sessionManager.GetSocketByUsername(strMember);
-        if (socketResponse.m_eResponseType == RESPONSE_STATUS::RS_SUCCESS)
-        {
-            SendMessage(socketResponse.m_data, roomId, username, message);
-        }
+        SendMessage(socketId, roomId, username, message);
     }
 }
 

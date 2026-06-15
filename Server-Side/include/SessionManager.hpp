@@ -23,4 +23,5 @@ public:
     CDataResponse<std::vector<std::string>> GetOnlineUsers();
     CResponse SetActiveRoom(int socketId, uint16_t nRoomId);
     CDataResponse<uint16_t> GetActiveRoomBySocketId(int socketId);
+    CDataResponse<std::vector<int>> GetSocketsByActiveRoom(uint16_t nRoomId);
 };
