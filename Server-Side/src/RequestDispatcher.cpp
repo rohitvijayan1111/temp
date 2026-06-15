@@ -8,6 +8,11 @@
 #include "Response.hpp"
 #include "SendMessageRequest.hpp"
 #include "UserRole.hpp"
+#include "ApproveSubscriberRequest.hpp"
+#include "GetMessageHistoryRequest.hpp"
+#include "JoinRoomRequest.hpp"
+#include "ConsoleIO.hpp"
+#include "SendMessageRequest.hpp"
 
 RequestDispatcher::RequestDispatcher(MessageService &messageService, AuthService &authService, SessionManager &sessionManager, RoomService &roomService)
     : m_messageService(messageService), m_authService(authService), m_sessionManager(sessionManager), m_roomService(roomService)
@@ -130,8 +135,8 @@ void RequestDispatcher::RouteRequest(PacketType packetType, int socketId, const 
     {
         CDataResponse<std::string> usernameResponse = m_sessionManager.GetUsernameBySocketId(socketId);
         CResponse response = (usernameResponse.m_eResponseType == RESPONSE_STATUS::RS_SUCCESS)
-                                  ? m_authService.RequestSubscriberRole(usernameResponse.m_data)
-                                  : CResponse(RESPONSE_STATUS::RS_FAILURE, "Session not found");
+                                 ? m_authService.RequestSubscriberRole(usernameResponse.m_data)
+                                 : CResponse(RESPONSE_STATUS::RS_FAILURE, "Session not found");
         PacketSender::Send(socketId, PacketType::RESPONSE, response);
         break;
     }
@@ -153,7 +158,7 @@ void RequestDispatcher::RouteRequest(PacketType packetType, int socketId, const 
     }
 
     default:
-        // Handle unknown packet type
-        break;
+    ConsoleIO::PrintMessage("Unknown packet received. packet dropped", RESPONSE_STATUS::RS_FAILURE);
+    break;
     }
 }

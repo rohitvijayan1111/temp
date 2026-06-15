@@ -77,21 +77,33 @@ CResponse AuthService::RequestSubscriberRole(const std::string &strUserName)
 CResponse AuthService::UpgradeUserToSubscriber(std::string userName)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
-    auto it = m_users.find(userName);
-    if (it == m_users.end())
+    auto userIt = m_users.find(userName);
+    if (userIt == m_users.end())
     {
         return CResponse(RESPONSE_STATUS::RS_FAILURE, "User not found");
     }
 
-    UserInfo &user = it->second;
+    UserInfo &user = userIt->second;
     if (user.m_eRole == USER_ROLE::SUBSCRIBER || user.m_eRole == USER_ROLE::ROOT_ADMIN)
     {
         return CResponse(RESPONSE_STATUS::RS_FAILURE, "User is already a subscriber or admin");
     }
 
     user.m_eRole = USER_ROLE::SUBSCRIBER;
-    m_vecSubscriberRequests.erase(std::remove(m_vecSubscriberRequests.begin(), m_vecSubscriberRequests.end(), userName), m_vecSubscriberRequests.end());
+    auto removeIt = std::remove(m_vecSubscriberRequests.begin(), m_vecSubscriberRequests.end(), userName);
+    m_vecSubscriberRequests.erase(removeIt, m_vecSubscriberRequests.end());
     return CResponse(RESPONSE_STATUS::RS_SUCCESS, "User upgraded to subscriber successfully");
+}
+
+CDataResponse<std::vector<std::string>> AuthService::GetSubscriberRequests()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_vecSubscriberRequests.empty())
+    {
+        return CDataResponse<std::vector<std::string>>(RESPONSE_STATUS::RS_FAILURE, "No subscriber requests found", {});
+    }
+
+    return CDataResponse<std::vector<std::string>>(RESPONSE_STATUS::RS_SUCCESS, "Subscriber requests retrieved successfully", m_vecSubscriberRequests);
 }
 
 CResponse AuthService::JoinRoom(const std::string &strUserName, uint16_t nRoomId)
@@ -126,15 +138,4 @@ CDataResponse<std::vector<std::string>> AuthService::GetRoomMembers(uint16_t nRo
     }
 
     return CDataResponse<std::vector<std::string>>(RESPONSE_STATUS::RS_SUCCESS, "Room members retrieved successfully", vecMembers);
-}
-
-CDataResponse<std::vector<std::string>> AuthService::GetSubscriberRequests()
-{
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_vecSubscriberRequests.empty())
-    {
-        return CDataResponse<std::vector<std::string>>(RESPONSE_STATUS::RS_FAILURE, "No subscriber requests found", {});
-    }
-
-    return CDataResponse<std::vector<std::string>>(RESPONSE_STATUS::RS_SUCCESS, "Subscriber requests retrieved successfully", m_vecSubscriberRequests);
 }

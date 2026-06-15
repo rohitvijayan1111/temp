@@ -1,5 +1,4 @@
 #pragma once
-#include "ErrorCode.hpp"
 #include "BinaryReader.hpp"
 #include "BinaryWriter.hpp"
 #include <string>
@@ -28,7 +27,6 @@ class CResponse
 public:
     RESPONSE_STATUS m_eResponseType;
     std::string m_strMessage;
-    ERROR_CODE m_eErrorCode;
 
     CResponse() = default;
     /**
@@ -37,19 +35,14 @@ public:
      * @param eType Type of response status.
      * @param strMessage Message describing the response.
      */
-    CResponse(RESPONSE_STATUS eType, const std::string &strMessage, const ERROR_CODE &eErrorCode = ERROR_CODE::NONE) : m_eResponseType(eType), m_strMessage(strMessage), m_eErrorCode(eErrorCode) {}
+    CResponse(RESPONSE_STATUS eType, const std::string &strMessage) : m_eResponseType(eType), m_strMessage(strMessage) {}
 
     /**
      * @brief Combines error code and message into a single formatted string.
      */
     std::string GetFullMessage() const
     {
-        if (m_eErrorCode == ERROR_CODE::NONE)
-        {
-            return m_strMessage;
-        }
-
-        return m_strMessage + " (Error Code: " + std::to_string(static_cast<int>(m_eErrorCode)) + ")";
+        return m_strMessage;
     }
 
     void Serialize(BinaryWriter &writer) const
@@ -79,7 +72,7 @@ class CDataResponse : public CResponse
 {
 public:
     T m_data;
-    
+
     CDataResponse() = default;
     /**
      * @brief Constructs a data response object.
@@ -88,8 +81,8 @@ public:
      * @param strMessage Response message.
      * @param data Data payload.
      */
-    CDataResponse(RESPONSE_STATUS eType, const std::string &strMessage, const T &data, const ERROR_CODE &eErrorCode = ERROR_CODE::NONE)
-        : CResponse(eType, strMessage, eErrorCode), m_data(data)
+    CDataResponse(RESPONSE_STATUS eType, const std::string &strMessage, const T &data)
+        : CResponse(eType, strMessage), m_data(data)
     {
     }
 
@@ -98,12 +91,7 @@ public:
      */
     std::string GetFullMessage() const
     {
-        if (m_eErrorCode == ERROR_CODE::NONE)
-        {
-            return m_strMessage;
-        }
-
-        return m_strMessage + " (Error Code: " + std::to_string(static_cast<int>(m_eErrorCode)) + ")";
+        return m_strMessage;
     }
 
     void Serialize(BinaryWriter &writer) const

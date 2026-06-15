@@ -47,7 +47,7 @@ void MemberHandler::PrintMessages(const std::vector<ChatMessage> &vecMessages)
     }
 
     ConsoleIO::PrintTable<ChatMessage>(
-        {"Seq", "User", "Message"},
+        {"Msg no", "User", "Message"},
         vecMessages,
         [](const ChatMessage &message)
         {
@@ -93,7 +93,7 @@ void MemberHandler::HandleRoomSession(uint16_t nRoomId)
     uint16_t nMinSequence = 0;
     uint16_t nMaxSequence = 0;
 
-    RequestMessageHistory(nRoomId, 0, MESSAGE_HISTORY_DIRECTION::MHD_RECENT, nMinSequence, nMaxSequence);
+    RequestMessageHistory(nRoomId, 0, MESSAGE_HISTORY_DIRECTION::RECENT, nMinSequence, nMaxSequence);
 
     while (true)
     {
@@ -109,11 +109,11 @@ void MemberHandler::HandleRoomSession(uint16_t nRoomId)
                 break;
             }
 
-            RequestMessageHistory(nRoomId, nMinSequence, MESSAGE_HISTORY_DIRECTION::MHD_PREVIOUS, nMinSequence, nMaxSequence);
+            RequestMessageHistory(nRoomId, nMinSequence, MESSAGE_HISTORY_DIRECTION::PREVIOUS, nMinSequence, nMaxSequence);
             break;
 
         case RoomMenuOption::VIEW_NEXT_MESSAGES:
-            RequestMessageHistory(nRoomId, nMaxSequence, MESSAGE_HISTORY_DIRECTION::MHD_NEXT, nMinSequence, nMaxSequence);
+            RequestMessageHistory(nRoomId, nMaxSequence, MESSAGE_HISTORY_DIRECTION::NEXT, nMinSequence, nMaxSequence);
             break;
 
         case RoomMenuOption::SEND_MESSAGE:

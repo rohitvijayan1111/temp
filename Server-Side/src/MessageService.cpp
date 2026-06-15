@@ -61,17 +61,17 @@ void MessageService::GetMessageHistory(int socketId, uint16_t roomId, uint16_t s
 
         switch (eDirection)
         {
-        case MESSAGE_HISTORY_DIRECTION::MHD_NEXT:
+        case MESSAGE_HISTORY_DIRECTION::NEXT:
             nStartIdx = std::min<size_t>(startSequence, nTotal);
             nEndIdx = std::min(nStartIdx + nPageSize, nTotal);
             break;
 
-        case MESSAGE_HISTORY_DIRECTION::MHD_PREVIOUS:
+        case MESSAGE_HISTORY_DIRECTION::PREVIOUS:
             nEndIdx = (startSequence > 0) ? static_cast<size_t>(startSequence - 1) : 0;
             nStartIdx = (nEndIdx > nPageSize) ? (nEndIdx - nPageSize) : 0;
             break;
 
-        case MESSAGE_HISTORY_DIRECTION::MHD_RECENT:
+        case MESSAGE_HISTORY_DIRECTION::RECENT:
         default:
             nEndIdx = nTotal;
             nStartIdx = (nTotal > nPageSize) ? (nTotal - nPageSize) : 0;

@@ -29,6 +29,9 @@ const std::array<std::string, 4> g_arrRoomMenuOptions = {
 class MemberHandler
 {
     int m_socketFd;
+    void PrintMessages(const std::vector<ChatMessage> &vecMessages);
+    void RequestMessageHistory(uint16_t nRoomId, uint16_t nStartSequence, MESSAGE_HISTORY_DIRECTION eDirection, uint16_t &nMinSequence, uint16_t &nMaxSequence);
+    void HandleRoomSession(uint16_t nRoomId);
 
     void PrintMessages(const std::vector<ChatMessage> &vecMessages);
     void RequestMessageHistory(uint16_t nRoomId, uint16_t nStartSequence, MESSAGE_HISTORY_DIRECTION eDirection, uint16_t &nMinSequence, uint16_t &nMaxSequence);
